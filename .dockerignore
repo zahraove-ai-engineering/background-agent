@@ -1,0 +1,7 @@
+*
+!agent.py
+!app.py
+!mock_service.py
+!test_agent.py
+!requirements.txt
+!Dockerfile

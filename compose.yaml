@@ -1,0 +1,47 @@
+x-runtime: &runtime
+  image: checkout-agent:local
+  restart: unless-stopped
+  init: true
+
+services:
+  agent:
+    pull_policy: never
+    <<: *runtime
+    environment:
+      AGENT_DB: /data/agent.db
+      CHECKOUT_URL: http://checkout:3004
+    volumes:
+      - agent-data:/data
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      checkout:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:3001/healthz', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  checkout:
+    build: .
+    <<: *runtime
+    command: ["uvicorn", "mock_service:app", "--host", "0.0.0.0", "--port", "3004"]
+    environment:
+      SERVICE_DB: /data/service.db
+      AGENT_WEBHOOK: http://agent:3001/api/service/events
+    volumes:
+      - checkout-data:/data
+    ports:
+      - "127.0.0.1:3004:3004"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:3004/state', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  checkout-data:
+  agent-data:
